@@ -156,6 +156,116 @@ Create a MySQL database for the application:
 
 ```sql
 CREATE DATABASE expense_tracker;
+USE expense_tracker;
+
+-- 1. USERS
+CREATE TABLE users (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100) NOT NULL,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    email VARCHAR(150) UNIQUE,
+    password_hash VARCHAR(255),
+    google_id VARCHAR(255) UNIQUE,
+    auth_provider ENUM('LOCAL', 'GOOGLE') DEFAULT 'LOCAL',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- 2. CATEGORIES
+CREATE TABLE categories (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NULL,
+    name VARCHAR(100) NOT NULL,
+    type ENUM('EXPENSE', 'INCOME') NOT NULL,
+    icon VARCHAR(50),
+    color VARCHAR(20),
+    is_default BOOLEAN DEFAULT FALSE,
+
+    FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE
+);
+
+-- 3. TRANSACTIONS
+CREATE TABLE transactions (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    category_id BIGINT NULL,
+    type ENUM('EXPENSE', 'INCOME') NOT NULL,
+    amount DECIMAL(12,2) NOT NULL,
+    description VARCHAR(255),
+    transaction_date DATE NOT NULL,
+    payment_method VARCHAR(50),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (category_id) REFERENCES categories(id)
+        ON DELETE SET NULL
+);
+
+-- 4. BUDGETS
+CREATE TABLE budgets (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    amount DECIMAL(12,2) NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE
+);
+
+-- 5. BUDGET CATEGORIES
+CREATE TABLE budget_categories (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    budget_id BIGINT NOT NULL,
+    category_id BIGINT NOT NULL,
+    allocated_amount DECIMAL(12,2) NOT NULL,
+
+    FOREIGN KEY (budget_id) REFERENCES budgets(id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (category_id) REFERENCES categories(id)
+        ON DELETE CASCADE,
+
+    UNIQUE (budget_id, category_id)
+);
+
+-- 6. SAVINGS GOALS
+CREATE TABLE savings_goals (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    target_amount DECIMAL(12,2) NOT NULL,
+    current_amount DECIMAL(12,2) DEFAULT 0.00,
+    target_date DATE,
+    status ENUM('IN_PROGRESS', 'COMPLETED')
+        DEFAULT 'IN_PROGRESS',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE
+);
+
+
+--FOR CATEGORIES
+INSERT INTO categories (user_id, name, type, icon, color, is_default)
+VALUES
+(NULL, 'Food', 'EXPENSE', 'utensils', '#F59E0B', 1),
+(NULL, 'Transportation', 'EXPENSE', 'car', '#3B82F6', 1),
+(NULL, 'Shopping', 'EXPENSE', 'shopping-bag', '#EC4899', 1),
+(NULL, 'Bills', 'EXPENSE', 'receipt', '#8B5CF6', 1),
+(NULL, 'Entertainment', 'EXPENSE', 'gamepad-2', '#14B8A6', 1),
+(NULL, 'Health', 'EXPENSE', 'heart-pulse', '#EF4444', 1),
+(NULL, 'Salary', 'INCOME', 'wallet', '#22C55E', 1),
+(NULL, 'Business', 'INCOME', 'briefcase', '#0EA5E9', 1),
+(NULL, 'Allowance', 'INCOME', 'coins', '#A855F7', 1),
+(NULL, 'Other Income', 'INCOME', 'plus-circle', '#64748B', 1);
 ```
 
 Configure your database credentials in the backend's `application.properties` file.
